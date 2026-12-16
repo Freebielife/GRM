@@ -1128,7 +1128,9 @@ function renderBurnSummary(){
  const ru=lang==="ru", summary=snapshot.burnSummary;
  const title=ru?"Сожжено":"Burned";
  $("burnTitle").textContent=$("burnNav").textContent=title;
- const zero=BigInt(summary?.zero?.units||0), contract=BigInt(summary?.contract?.units||0);
+ const dns=summary?.dnsMint;
+ const zero=BigInt(summary?.zero?.units||0);
+ const contract=BigInt(summary?.contract?.units||0)+BigInt(dns?.historicalUnits||0);
  const scale=10n**9n;
  const model=marketCapSeries(snapshot,2*day,60,"USD"), supply=Number(snapshot.holders?.totalSupply);
  const age=Date.now()/1000-(model.latest?.time||0);
@@ -1137,9 +1139,11 @@ function renderBurnSummary(){
  const rows=[
   [ru?"Отправлено на нулевой кошелёк":"Sent to zero address",zero,summary?.zero?.complete,"039"],
   [ru?"Сожжено через контракт":"Burned via contract",contract,summary?.contract?.complete,"008"],
+  ...(dns?.collectionCount>0?[[ru?"Из них сожгли контракты .grm (ранее .gram)":"Of which burned by .grm contracts (formerly .gram)",BigInt(dns.collectionUnits),false,"051",{...dns,count:dns.collectionCount,source:dns.burnSource}]]:[]),
+  ...(dns?.count>0?[[ru?"В том числе за первичный минт":"Including verified first mints",BigInt(dns.units),false,"093",dns]]:[]),
   [ru?"Итого сожжено":"Total burned",zero+contract,summary?.zero?.complete&&summary?.contract?.complete,"189"]
  ];
- $("burnSummary").replaceChildren(...rows.map(([label,units,complete,icon])=>{
+ $("burnSummary").replaceChildren(...rows.map(([label,units,complete,icon,domainAudit])=>{
   const line=el("div",undefined,"burnLine"), heading=el("span",label,"withOldIcon");
   heading.style.setProperty("--icon",`var(--old-${icon})`);
   line.append(heading);
@@ -1151,6 +1155,10 @@ function renderBurnSummary(){
   const tokens=el("strong");
   tokens.append(brandMarkNode("project"),document.createTextNode(amount+" GRM"));
   value.append(tokens);
+  if(domainAudit){
+   const evidence=link(domainAudit.source,domainAudit.count.toLocaleString(lang)+(ru?" операций · ":" burns · ")+stamp(domainAudit.asOf));
+   value.append(evidence);
+  }
   if(price!==null)value.append(el("small","≈ "+(Number(units)/Number(scale)*price).toLocaleString(lang,{maximumFractionDigits:2})+" USD"));
   line.append(value);
   return line;
@@ -1214,6 +1222,8 @@ const refresh=createSnapshotLoader({
     if(snapshot[key]&&(!next[key]||snapshot[key].asOf>next[key].asOf))next[key]=snapshot[key];
   }
   if(!next.burnSummary&&snapshot.burnSummary)next.burnSummary=snapshot.burnSummary;
+  if(next.burnSummary&&!next.burnSummary.dnsMint&&snapshot.burnSummary?.dnsMint)
+    next.burnSummary={...next.burnSummary,dnsMint:snapshot.burnSummary.dnsMint};
   const keys=["trades","holders","rates","methodology","burns","zeroBurns","burnSummary","domains","identity","badges","fragmentNumbers","pools","staking","vesting","errors"];
   const changed=new Set(keys.filter(k=>JSON.stringify(snapshot[k])!==JSON.stringify(next[k])));
   snapshot=next;

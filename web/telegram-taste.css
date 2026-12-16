@@ -804,6 +804,7 @@ html[lang="ru"] .tradeLabelEn,html[lang="en"] .tradeLabelRu{display:none}
 .burnValue{display:grid;justify-items:end;margin-inline-start:auto;text-align:end;min-width:0}
 .burnValue strong{display:inline-flex;align-items:center;gap:.35rem;max-width:100%;overflow-wrap:anywhere}
 .burnValue small,#burnValuation{color:#dccab9}
+.burnValue a{color:#dccab9;font-size:.8em}
 [data-t="navSupply"],[data-t="supplyTitle"]{--icon:var(--old-051)}
 #feed .operationRow.trade-burn::before,#rank .diamondHands::before,#rank .paperHands::before,#rank .bestSellers::before{content:none}
 .supplyGrid > [hidden],.supplyPanel[hidden]{display:none!important}
