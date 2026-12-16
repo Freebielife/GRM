@@ -2,14 +2,16 @@
 import json
 import re
 import sys
-from scripts.snapshot_codec import decode, encode
+
 from decimal import Decimal
 from pathlib import Path
 from scripts.project_runtime import read_project, DEFAULT_MAX_HTML_BYTES
 from scripts.offline_snapshot import fit_snapshot
+from scripts.snapshot_codec import decode, encode
+from scripts.burn_summary import summarize
 
 from assets import MASTER
-from trades import POOLS
+from trades import POOLS, QUOTES
 
 root = Path(__file__).resolve().parent
 snapshot = json.loads((root / "data/snapshot.json").read_text())
@@ -27,7 +29,8 @@ for key, kinds in (("trades", {"buy", "sell"}), ("burns", {"burn"})):
         assert re.fullmatch(r"[a-f0-9]{64}", row["tx"]) and row["tx"] not in seen
         assert re.fullmatch(r"-?\d+:[a-f0-9]{64}", row["wallet"])
         if key == "trades":
-            assert Decimal(row["ton"]) > 0
+            assert Decimal(row.get("quoteAmount", row.get("ton"))) > 0
+            assert row.get('quote', 'TON') == QUOTES.get(row['pool'], 'TON')
             assert row["pool"] in POOLS and row["dex"] == POOLS[row["pool"]][1]
         seen.add(row["tx"])
 if "holders" in snapshot:
@@ -49,6 +52,7 @@ payload = re.search(r'<script id="snapshot" type="application/json">(.*?)</scrip
 assert payload
 limit = read_project(root).get("max_html_bytes", DEFAULT_MAX_HTML_BYTES)
 budget = limit - len(page.encode("utf-8")) + len(payload[1].encode("utf-8"))
+snapshot["burnSummary"] = summarize(snapshot)
 view, _ = fit_snapshot(snapshot, budget, encode)
 assert decode(payload[1]) == view
 assert not any(token in page for token in ("/*APP*/", "/*STYLE*/", "/*LOADER*/", "/*MARKET_CAP*/", "__PROJECT_ART__"))

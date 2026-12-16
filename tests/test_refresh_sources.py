@@ -16,7 +16,7 @@ class RefreshSourcesTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         file = Path(directory.name) / 'snapshot.json'
         old_burn = {'asOf': NOW-7200, 'since': NOW-86400,
-                    'rows': [{'tx': 'old-proof', 'time': NOW-8000}]}
+                    'rows': [{'tx': 'old-proof', 'time': NOW-8000, 'tokenAmount': '0.000000001'}]}
         file.write_text(json.dumps({'schema': 1, 'token': runner.assets.MASTER,
                                    'updated': NOW-7200, 'errors': [], 'burns': old_burn}))
         mocks = [
@@ -31,6 +31,8 @@ class RefreshSourcesTests(unittest.TestCase):
             patch.object(runner.trade_history, 'refresh', return_value=False),
             patch.object(runner.trades, 'rates', return_value=[]),
             patch.object(runner.pools, 'collect', return_value={'asOf': NOW, 'rows': []}),
+            patch.object(runner.supply, 'staking', return_value={'asOf': NOW, 'principal': '0'}),
+            patch.object(runner.supply, 'vesting', return_value={'asOf': NOW, 'reserved': '0'}),
             patch.object(runner.observatory, 'identity', return_value={'asOf': NOW, 'byWallet': {'fixture': {'checked': NOW}}}),
             patch.object(runner.badges, 'refresh', return_value={'sources': {}, 'failed': []}),
             patch.object(runner.domains, 'enrich', return_value={'asOf': NOW, 'byWallet': {}}),
@@ -52,6 +54,7 @@ class RefreshSourcesTests(unittest.TestCase):
     def test_failed_burn_scan_retains_previous_verified_rows_and_timestamp(self):
         snapshot, previous = self.run_refresh(failed_burn=True)
         self.assertEqual(snapshot['burns'], previous)
+        self.assertEqual(snapshot['burnSummary']['contract'], {'units': '1', 'complete': False})
         self.assertIn('burns', snapshot['errors'])
         self.assertEqual(snapshot['domains']['asOf'], NOW)
 

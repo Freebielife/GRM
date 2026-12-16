@@ -75,7 +75,8 @@ def zero_burns(previous, now):
             if key not in old:
                 time.sleep(1)
         if len(rows) < 100:
-            return {"asOf": now, "rows": sorted(answers.values(), key=lambda r: (-r["time"], r["tx"]))}
+            return {"asOf": now, "since": min(start, previous.get("since", start)),
+                    "rows": sorted(answers.values(), key=lambda r: (-r["time"], r["tx"]))}
     raise RuntimeError("Zero-address pagination limit")
 
 

@@ -23,3 +23,18 @@ class OfflineSnapshotTests(unittest.TestCase):
         self.assertIn("holder", view["identity"]["byWallet"])
         self.assertNotIn("unused", view["identity"]["byWallet"])
         self.assertTrue(view["offlinePreview"])
+
+    def test_large_burn_archive_keeps_exact_totals_after_preview_truncation(self):
+        rows = [{"time": 2000 - i, "tx": f"{i:064x}", "tokenAmount": "0.000000001"}
+                for i in range(1500)]
+        source = {"burns": {"asOf": 2000, "since": 1, "rows": rows},
+                  "zeroBurns": {"asOf": 2000, "since": 1, "rows": [rows[0]]}}
+        view, payload = fit_snapshot(source, 2500)
+        self.assertLessEqual(len(payload.encode()), 2500)
+        self.assertLess(len(view["burns"]["rows"]), len(rows))
+        self.assertEqual(len(source["burns"]["rows"]), 1500)
+        self.assertGreater(view["burns"]["since"], source["burns"]["since"])
+        self.assertEqual(view["burnSummary"], {
+            "contract": {"units": "1500", "complete": False},
+            "zero": {"units": "0", "complete": False},
+        })
